@@ -380,7 +380,6 @@
         });
         const note = function(t, red) { return '<div style="font-size:12px;margin-top:6px;color:' + (red ? '#a32d2d' : '#5c564f') + ';">' + t + '</div>'; };
         if ((BASE.approvals || {})[BASE.myId]) h += note('あなたはOK済みです。このあと変更して保存すると、2人のOKは取り消されます。');
-        else if (!BASE.confirmOpen) h += note('OKは10日の12時から押せます（それまでは直すだけ）。');
         else if (pendingCount()) h += note('保存していない変更があります。先に「まとめて保存」をしてください。', true);
         else if (badCount) h += note('やばい日を直すか「不足のまま確定」にすると、OKを押せます。', true);
         else h += '<button class="wide add" onclick="approve()">このシフトでOK</button>';
