@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>あまね会 タイムカード</title>
+<style>body{font-family:"Hiragino Mincho ProN",serif;background:#eae6df;color:#2c2a29;text-align:center;padding:60px 20px;}</style>
+</head>
+<body>
+<p id="msg">タイムカードを読み込んでいます...</p>
+<script>
+// タイムカードの画面（Google Apps Script の index.html）を読み込んで表示する。
+// 複数のGoogleアカウントでログインしているスマホでも開けるように、Googleのログイン情報は送らずにやりとりする。
+var TC_API = "https://script.google.com/macros/s/AKfycbzOkCkCEdyDvvqyDrvEAXCyNl9m9Nm0pjEvXPGvWOVGI7WVhEQ7iOAw9NhxEaukrqvuTw/exec";
+
+// 画面の中の google.script.run を、上のやりとりに置きかえる部品
+var TC_SHIM = "(" + function(API) {
+  function call(fn, args) {
+    return fetch(API, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ fn: fn, args: args }) }).then(function(r) { return r.json(); });
+  }
+  function runner(ok, ng) {
+    return new Proxy({}, { get: function(_, name) {
+      if (name === "withSuccessHandler") return function(f) { return runner(f, ng); };
+      if (name === "withFailureHandler") return function(f) { return runner(ok, f); };
+      if (name === "withUserObject") return function() { return runner(ok, ng); };
+      return function() {
+        var args = Array.prototype.slice.call(arguments);
+        call(String(name), args).then(function(res) {
+          if (res && res.__error) { if (ng) ng(new Error(res.error || res.__error)); return; }
+          if (ok) ok(res);
+        }).catch(function(err) { if (ng) ng(err); });
+      };
+    } });
+  }
+  window.google = { script: { run: runner(null, null) } };
+  window.addEventListener("load", function() { window.__tcLoaded = true; });
+} + ")(" + JSON.stringify(TC_API) + ");";
+
+fetch(TC_API, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" },
+  body: JSON.stringify({ fn: "getAppHtml", args: [] }) })
+  .then(function(r) { return r.json(); })
+  .then(function(res) {
+    if (!res || !res.html) throw new Error("no html");
+    var html = res.html.replace('<base target="_top">', "");
+    var inject = "<script>" + TC_SHIM + "<\/script>";
+    html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function(m) { return m + inject; }) : inject + html;
+    document.open();
+    document.write(html);
+    document.close();
+    // 読み込み後の処理（名前の一覧など）が動かなかったときの念のため
+    setTimeout(function() { if (!window.__tcLoaded && typeof window.onload === "function") window.onload(); }, 800);
+  })
+  .catch(function() {
+    document.getElementById("msg").innerHTML = "読み込めませんでした。<br>電波のよいところで、もう一度開いてください。";
+  });
+</script>
+</body></html>
