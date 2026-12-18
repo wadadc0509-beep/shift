@@ -24,6 +24,8 @@
       .day { position: relative; background: #ffffff; border: 1px solid #d6d0c4; border-radius: 5px; padding: 3px; min-height: 78px; font-size: 10.5px; line-height: 1.35; cursor: pointer; overflow: hidden; }
       .day b { font-size: 11px; }
       .day.bad { border: 2px solid #e24b4a; background: #fcebeb; }
+      .day.caution { border: 2px dashed #ef9f27; background: #fdf3e2; }
+      .warn.yellow { color: #854f0b; }
       .day.acked { border: 2px dashed #ba7517; background: #faeeda; }
       .day.closed { background: #efefef; color: #878787; cursor: default; }
       .day.blank { background: transparent; border: none; cursor: default; }
@@ -185,7 +187,7 @@
       function compute() {
         const rules = BASE.rules || {};
         DAYS = BASE.dates.map(function(d) {
-          const day = { ymd: d.ymd, md: d.md, dow: d.dow, closed: d.closed, people: {}, counts: {}, need: {}, problems: [], inDraft: {}, acked: isAcked(d.ymd), edited: false };
+          const day = { ymd: d.ymd, md: d.md, dow: d.dow, closed: d.closed, people: {}, counts: {}, need: {}, problems: [], cautions: [], inDraft: {}, acked: isAcked(d.ymd), edited: false };
           ROLES.forEach(function(role) {
             const inDraft = inPeriod(role, d.ymd);
             day.inDraft[role] = inDraft;
@@ -213,7 +215,7 @@
               const cov = coverage(times, rules, day.inDraft);
               day.cover = cov.list;
               day.units = { max: BASE.units, peak: cov.peak };
-              cov.list.forEach(function(p) { day.problems.push(p.text); });
+              cov.list.forEach(function(p) { (p.level === 'yellow' ? day.cautions : day.problems).push(p.text); });
             }
           }
           return day;
@@ -231,38 +233,39 @@
         (BASE.clinicHours || [['9:30', '13:00'], ['14:30', '20:00']]).forEach(function(h) {
           for (let s = toMin(h[0]); s + 30 <= toMin(h[1]); s += 30) {
             const dr = on('doctor', s);
-            if (check.doctor && dr === 0) items.push({ key: 'doctor|いません', role: 'doctor', s: s });
+            if (check.doctor && dr === 0) items.push({ key: 'doctor|いません', role: 'doctor', s: s, red: true });
+            if (check.doctor && dr === 1) items.push({ key: 'doctor|1人だけ', role: 'doctor', s: s, red: true });
             if (dr > 0) {
               const rule = rules[dr];
               ['hygienist', 'assistant'].forEach(function(role) {
                 if (!check[role]) return;
                 if (!rule) { items.push({ key: 'rule|' + dr, rule: dr, s: s }); return; }
                 const n = on(role, s), r = rule[role];
-                if (n < r.min) items.push({ key: role + '|あと' + (r.min - n) + '人', role: role, s: s, short: true });
+                if (n < r.min) items.push(n === 0 ? { key: role + '|いません', role: role, s: s, short: true, red: true } : { key: role + '|あと' + (r.min - n) + '人', role: role, s: s, short: true });
                 else if (n > r.max) items.push({ key: role + '|' + (n - r.max) + '人多い', role: role, s: s });
               });
             }
             const u = dr + on('hygienist', s);
             if (u > peak) peak = u;
-            if ((check.doctor || check.hygienist) && u > BASE.units) items.push({ key: 'unit|' + u + '/' + BASE.units + '台', role: 'unit', s: s });
+            if ((check.doctor || check.hygienist) && u > BASE.units) items.push({ key: 'unit|' + u + '/' + BASE.units + '台', role: 'unit', s: s, red: true });
           }
         });
         const out = [], last = {}, ruleDone = {};
         items.forEach(function(it) {
           if (it.rule !== undefined) {
-            if (!ruleDone[it.rule]) { ruleDone[it.rule] = true; out.push({ role: '', text: 'ドクター' + it.rule + '人のルールがありません' }); }
+            if (!ruleDone[it.rule]) { ruleDone[it.rule] = true; out.push({ role: '', level: 'red', text: 'ドクター' + it.rule + '人のルールがありません' }); }
             return;
           }
           const o = last[it.key];
           if (o && o.e === it.s) { o.e = it.s + 30; return; }
-          const n = { key: it.key, role: it.role, s: it.s, e: it.s + 30, short: !!it.short };
+          const n = { key: it.key, role: it.role, s: it.s, e: it.s + 30, short: !!it.short, red: !!it.red };
           last[it.key] = n;
           out.push(n);
         });
         return { peak: peak, list: out.map(function(o) {
           if (o.text) return o;
           const label = o.role === 'unit' ? 'ユニット' : ROLE_LABEL[o.role];
-          return { role: o.role, s: o.s, e: o.e, short: o.short, text: label + ' ' + minToTime(o.s) + '〜' + minToTime(o.e) + ' ' + o.key.split('|')[1] };
+          return { role: o.role, s: o.s, e: o.e, short: o.short, level: o.red ? 'red' : 'yellow', text: label + ' ' + minToTime(o.s) + '〜' + minToTime(o.e) + ' ' + o.key.split('|')[1] };
         }) };
       }
       function findDay(ymd) { return DAYS.filter(function(d) { return d.ymd === ymd; })[0]; }
@@ -294,6 +297,8 @@
           h += '<div class="card" style="font-size:13px;">不足のまま確定にした日：' + esc(acked.map(function(d) { return d.md; }).join('・')) + '</div>';
         }
         h += '<div class="legend"><span class="dr">● ドクター</span><span class="dh">● 衛生士</span><span class="da">● 助手</span></div>';
+        h += '<div class="legend" style="color:#5c564f;"><span><b style="color:#e24b4a;">赤枠</b>＝やばい（ドクター1人以下・助手0人・ユニットあふれ）</span></div>';
+        h += '<div class="legend" style="color:#5c564f;"><span><b style="color:#ef9f27;">黄色の点線</b>＝注意（人が少ない・多い。OKは押せます）</span></div>';
         h += renderCalendar();
         h += '<div class="card" style="margin-top:14px;"><div style="font-weight:bold;margin-bottom:4px;">みんなの希望休</div>' + renderHopes() + '</div>';
         document.getElementById('main').innerHTML = h;
@@ -322,7 +327,8 @@
       function renderDay(day) {
         if (day.closed) return '<div class="day closed"><b>' + esc(day.md) + '</b><br>休診</div>';
         const bad = day.problems.length > 0;
-        const cls = 'day' + (bad ? (day.acked ? ' acked' : ' bad') : '') + (day.edited || (day.ymd in ACKS) ? ' edited' : '');
+        const caution = !bad && day.cautions.length > 0;
+        const cls = 'day' + (bad ? (day.acked ? ' acked' : ' bad') : (caution ? ' caution' : '')) + (day.edited || (day.ymd in ACKS) ? ' edited' : '');
         let h = '<div class="' + cls + '" onclick="openDay(\'' + day.ymd + '\')">' + (day.edited || (day.ymd in ACKS) ? '<span class="dot"></span>' : '') +
           '<b>' + esc(day.md) + (bad && !day.acked ? ' ⚠' : '') + '</b>';
         ROLES.forEach(function(role) {
@@ -335,6 +341,7 @@
             (off.length ? ' <span class="off">' + off.map(function(x) { return esc(x.short); }).join(' ') + '</span>' : '') + '</span>';
         });
         if (bad) h += '<span class="warn">' + esc(day.problems[0]) + '</span>';
+        else if (caution) h += '<span class="warn yellow">' + esc(day.cautions[0]) + '</span>';
         return h + '</div>';
       }
 
@@ -454,7 +461,8 @@
         let h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><h3 style="margin:0;">' + esc(day.md) + '（' + DOW.charAt(day.dow) + '）</h3>' +
           (next ? '<button class="add" onclick="openDay(\'' + next.ymd + '\')">次のやばい日 ' + esc(next.md) + ' →</button>' : '') + '</div>';
         if (day.problems.length) h += '<div style="color:#a32d2d;font-weight:bold;font-size:14px;">⚠ ' + esc(day.problems.join('・')) + '</div>';
-        else h += '<div style="color:#3b6d11;font-weight:bold;font-size:14px;">この日はOK</div>';
+        else if (!day.cautions.length) h += '<div style="color:#3b6d11;font-weight:bold;font-size:14px;">この日はOK</div>';
+        if (day.cautions.length) h += '<div style="color:#854f0b;font-weight:bold;font-size:13px;">△ 注意：' + esc(day.cautions.join('・')) + '</div>';
         if (day.units) h += '<div style="font-size:12px;color:#5c564f;margin-top:4px;">ユニット　いちばん多い時間で ' + day.units.peak + '/' + day.units.max + '台　（診療 9:30〜20:00・お昼休みは除く）</div>';
         ROLES.forEach(function(role) {
           const ppl = day.people[role] || [];
