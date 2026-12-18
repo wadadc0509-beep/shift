@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>シフト提出（あまね会）</title>
+<style>
+body { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "HGS明朝E", "MS PMincho", serif; background-color: #eae6df; margin: 0; padding: 16px 12px 40px; color: #2c2a29; letter-spacing: 0.04em; }
+.box { background-color: #faf8f5; margin: 0 auto; padding: 24px; border-radius: 6px; border: 1px solid #c2bba8; max-width: 430px; box-sizing: border-box; text-align: left; }
+h3 { color: #2c2a29; font-weight: normal; letter-spacing: 0.08em; margin-top: 0; margin-bottom: 18px; border-bottom: 1px solid #8c8275; padding-bottom: 8px; }
+.input-group { margin-bottom: 18px; text-align: left; }
+.input-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #5c564f; }
+input, select, textarea { font-family: inherit; width: 100%; padding: 12px; border-radius: 4px; border: 1px solid #c2bba8; font-size: 15px; box-sizing: border-box; background: #ffffff; color: #2c2a29; }
+.submit-btn { font-family: inherit; background: #3d3935; color: #faf8f5; border: none; padding: 13px; border-radius: 4px; font-size: 15px; font-weight: bold; letter-spacing: 0.08em; cursor: pointer; width: 100%; margin-top: 10px; }
+.submit-btn:disabled { opacity: 0.6; }
+.shift-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.shift-row input, .shift-row select { padding: 9px 8px; font-size: 14px; }
+.shift-add { font-family: inherit; width: 100%; background: #ffffff; color: #3d3935; border: 1px dashed #c2bba8; border-radius: 4px; padding: 9px; font-size: 13px; cursor: pointer; }
+.shift-remove { font-family: inherit; flex-shrink: 0; background: #ffffff; color: #6e2c2c; border: 1px solid #d6c4c4; border-radius: 4px; padding: 8px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.shift-note { background: #f2efe9; border: 1px solid #e2ddd5; border-radius: 4px; padding: 10px 12px; font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+.shift-sub { font-weight: normal; font-size: 15px; letter-spacing: 0.06em; margin: 26px 0 12px; border-bottom: 1px solid #d6d0c4; padding-bottom: 6px; }
+.holiday-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #e2ddd5; font-size: 13px; line-height: 1.5; }
+.dialog-overlay { display: none; position: fixed; z-index: 300; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(30, 28, 26, 0.6); padding: 16px; box-sizing: border-box; align-items: center; justify-content: center; }
+.dialog-overlay.show { display: flex; }
+.dialog-box { background: #faf8f5; border: 1px solid #c2bba8; border-radius: 6px; max-width: 380px; width: 100%; padding: 24px 22px 18px; box-shadow: 0 8px 24px rgba(44, 42, 41, 0.18); text-align: left; box-sizing: border-box; }
+.dialog-title { font-size: 15px; letter-spacing: 0.08em; border-bottom: 1px solid #8c8275; padding-bottom: 8px; margin-bottom: 14px; color: #2c2a29; }
+.dialog-message { font-size: 15px; line-height: 1.7; white-space: pre-wrap; color: #2c2a29; word-break: break-word; }
+.dialog-name { display: block; font-size: 20px; font-weight: bold; color: #6e2c2c; margin: 2px 0 6px; letter-spacing: 0.06em; }
+.dialog-detail { background: #ffffff; border: 1px solid #e2ddd5; border-radius: 4px; padding: 10px 12px; margin: 10px 0; font-size: 14px; line-height: 1.8; white-space: normal; }
+.dialog-buttons { display: flex; gap: 10px; margin-top: 18px; }
+.dialog-buttons button { font-family: inherit; flex: 1; padding: 12px 0; border-radius: 4px; font-size: 15px; font-weight: bold; letter-spacing: 0.08em; cursor: pointer; }
+.dialog-cancel { background: #ffffff; color: #3d3935; border: 1px solid #c2bba8; }
+.dialog-ok { background: #3d3935; color: #faf8f5; border: none; }
+</style></head>
+<body>
+<div class="box">
+  <h3>シフト提出</h3>
+  <div id="pickBox" style="display:none;">
+    <div class="input-group"><label>名前を選んでください</label><select id="empSelect" onchange="pickStaff()"><option value="">読み込み中...</option></select></div>
+  </div>
+  <div id="shiftBody"><p>読み込み中...</p></div>
+</div>
+
+<div id="appDialog" class="dialog-overlay">
+  <div class="dialog-box">
+    <div class="dialog-title" id="appDialogTitle"></div>
+    <div class="dialog-message" id="appDialogMessage"></div>
+    <div class="dialog-buttons">
+      <button class="dialog-cancel" id="appDialogCancel">キャンセル</button>
+      <button class="dialog-ok" id="appDialogOk">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// タイムカード（Google）とのやりとり。複数のGoogleアカウントでログインしていても開けるように、ログイン情報を送らずに呼ぶ
+const API_URL = "https://script.google.com/macros/s/AKfycbzOkCkCEdyDvvqyDrvEAXCyNl9m9Nm0pjEvXPGvWOVGI7WVhEQ7iOAw9NhxEaukrqvuTw/exec";
+function api(fn, args) {
+  return fetch(API_URL, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ fn: fn, args: args || [] }) }).then(function(r) { return r.json(); });
+}
+
+let empId = new URLSearchParams(location.search).get("id") || "";
+let shiftInfo = null;
+function shiftEl(id) { return document.getElementById(id); }
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function openAppDialog(title, html, okLabel, onOk, showCancel) {
+  const dialog = document.getElementById('appDialog');
+  const okBtn = document.getElementById('appDialogOk');
+  const cancelBtn = document.getElementById('appDialogCancel');
+  document.getElementById('appDialogTitle').innerText = title;
+  document.getElementById('appDialogMessage').innerHTML = html;
+  okBtn.innerText = okLabel;
+  cancelBtn.style.display = showCancel ? "" : "none";
+  okBtn.onclick = function() { dialog.classList.remove('show'); if (onOk) onOk(); };
+  cancelBtn.onclick = function() { dialog.classList.remove('show'); };
+  dialog.classList.add('show');
+}
+window.alert = function(msg) { openAppDialog("お知らせ", escapeHtml(msg), "OK", null, false); };
+function confirmApplication(name, rows, onOk) {
+  const detail = rows.map(function(r) { return escapeHtml(r[0]) + "：" + escapeHtml(r[1] || "―"); }).join("<br>");
+  openAppDialog("送信内容の確認",
+    '<span class="dialog-name">' + escapeHtml(name) + '</span>' + 'の名前で、以下の内容を送信します。' +
+    '<div class="dialog-detail">' + detail + '</div>' + '名前に間違いがないか、もう一度ご確認ください。',
+    "送信する", onOk, true);
+}
+
+// リンクに名前の番号がないときは、名前を選んでもらう
+function start() {
+  if (empId) { loadShift(); return; }
+  shiftEl('shiftBody').innerHTML = '';
+  shiftEl('pickBox').style.display = '';
+  api('getStaffList').then(function(list) {
+    const sel = shiftEl('empSelect');
+    sel.innerHTML = '<option value="">選んでください</option>';
+    (list || []).forEach(function(s) {
+      const o = document.createElement('option'); o.value = s.id; o.text = s.name; sel.appendChild(o);
+    });
+  }).catch(function() { shiftEl('empSelect').innerHTML = '<option value="">読み込みに失敗しました</option>'; });
+}
+function pickStaff() {
+  empId = shiftEl('empSelect').value;
+  if (empId) loadShift(); else shiftEl('shiftBody').innerHTML = '';
+}
+function loadShift() {
+  shiftEl('shiftBody').innerHTML = '<p>読み込み中...</p>';
+  api('getShiftFormInfo', [empId]).then(function(info) {
+    shiftInfo = info;
+    renderShiftForm();
+  }).catch(function() {
+    shiftEl('shiftBody').innerHTML = '<p>読み込みに失敗しました。電波のよいところで、もう一度開いてください。</p>';
+  });
+}
+
+function renderShiftForm() {
+  const info = shiftInfo;
+  const body = shiftEl('shiftBody');
+  if (!info || info.error) {
+    body.innerHTML = '<p>' + escapeHtml(info ? info.error : '読み込みに失敗しました。') + '</p>';
+    return;
+  }
+  let h = '';
+  h += '<div style="font-weight:bold; font-size:16px; margin-bottom:4px;">' + escapeHtml(info.name) + '</div>';
+  h += '<div style="font-size:13px; color:#5c564f; margin-bottom:14px;">対象：' + escapeHtml(info.period.label) + '<br>提出期間：毎月1日〜5日</div>';
+  if (info.inWindow) {
+    if (info.late) h += '<div class="shift-note" style="background:#faeeda; color:#854f0b;">提出期間（毎月1日〜5日）を過ぎています。遅れての提出なので、希望どおりにならないことがあります。</div>';
+    if (info.submitted) h += '<div class="shift-note">この期間はすでに提出済みです。もう一度送ると、内容が追加されます。</div>';
+    if (info.isPart) {
+      h += '<div class="input-group"><label>出勤できる曜日と時間</label><div id="slotList"></div>';
+      h += '<button type="button" class="shift-add" onclick="addSlotRow()">＋ 曜日を追加</button></div>';
+      h += '<div class="input-group"><label>この日だけ出られない</label><div id="ngList"></div>';
+      h += '<button type="button" class="shift-add" onclick="addShiftDateRow(\'ngList\')">＋ 日付を追加</button></div>';
+    } else {
+      h += '<div class="input-group"><label>希望休（日付を選んでください）</label><div id="hopeList"></div>';
+      h += '<button type="button" class="shift-add" onclick="addShiftDateRow(\'hopeList\')">＋ 希望休を追加</button>';
+      h += '<label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-weight:normal; font-size:14px;"><input type="checkbox" id="noHope" style="width:auto;"> 希望休なし</label></div>';
+    }
+    h += '<div class="input-group"><label>備考</label><textarea id="shiftNote" rows="2" placeholder="例：2/20は午前だけ出られます"></textarea></div>';
+    h += '<button class="submit-btn" id="shiftSubmitBtn" onclick="submitShiftForm()">シフトを提出する</button>';
+  } else {
+    h += '<div class="shift-note">' + (info.closed ? 'この期間（' + escapeHtml(info.period.label) + '）のシフトは確定済みです。変更したい場合は、関口までLINEでご連絡ください。' : '今は提出期間外です（毎月1日〜5日）。') + '<br>先の休みは、下からいつでも登録できます。</div>';
+  }
+  h += '<h4 class="shift-sub">先の休みを伝える（いつでも）</h4>';
+  h += '<div class="input-group"><label>日付</label><input type="date" id="futureDate" min="' + escapeHtml(info.tomorrow) + '"></div>';
+  h += '<div class="input-group"><label>種類</label><select id="futureType"><option value="希望休">希望休</option><option value="有給">有給</option></select></div>';
+  h += '<div class="input-group"><label>備考</label><input type="text" id="futureNote" placeholder="例：家族の行事のため"></div>';
+  h += '<button class="submit-btn" style="background:#3b5249;" id="futureBtn" onclick="submitFutureHoliday()">先の休みを登録する</button>';
+  h += '<h4 class="shift-sub">登録済みの休み</h4><div id="holidayList"></div>';
+  body.innerHTML = h;
+
+  if (info.inWindow) {
+    if (info.isPart) {
+      const slots = (info.lastSlots && info.lastSlots.length) ? info.lastSlots : [{ dow: '', start: '09:00', end: '18:00' }];
+      slots.forEach(function(s) { addSlotRow(s); });
+      addShiftDateRow('ngList');
+    } else {
+      addShiftDateRow('hopeList');
+    }
+  }
+  renderHolidayList();
+}
+
+function addShiftDateRow(listId, value) {
+  const row = document.createElement('div');
+  row.className = 'shift-row';
+  const input = document.createElement('input');
+  input.type = 'date';
+  input.min = shiftInfo.period.start;
+  input.max = shiftInfo.period.end;
+  if (value) input.value = value;
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'shift-remove';
+  del.innerText = '削除';
+  del.onclick = function() { row.remove(); };
+  row.appendChild(input);
+  row.appendChild(del);
+  shiftEl(listId).appendChild(row);
+}
+
+function addSlotRow(s) {
+  s = s || { dow: '', start: '09:00', end: '18:00' };
+  const row = document.createElement('div');
+  row.className = 'shift-row';
+  const sel = document.createElement('select');
+  sel.style.width = '72px';
+  ['', '月', '火', '水', '木', '金', '土', '日'].forEach(function(d) {
+    const o = document.createElement('option');
+    o.value = d;
+    o.text = d || '曜日';
+    if (d === s.dow) o.selected = true;
+    sel.appendChild(o);
+  });
+  const st = document.createElement('input');
+  st.type = 'time';
+  st.value = s.start || '';
+  const sep = document.createElement('span');
+  sep.innerText = '〜';
+  const en = document.createElement('input');
+  en.type = 'time';
+  en.value = s.end || '';
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'shift-remove';
+  del.innerText = '削除';
+  del.onclick = function() { row.remove(); };
+  [sel, st, sep, en, del].forEach(function(e) { row.appendChild(e); });
+  shiftEl('slotList').appendChild(row);
+}
+
+function collectShiftDates(listId) {
+  return Array.prototype.slice.call(document.querySelectorAll('#' + listId + ' input[type=date]'))
+    .map(function(i) { return i.value; }).filter(Boolean);
+}
+
+function renderHolidayList() {
+  const list = (shiftInfo && shiftInfo.holidays) || [];
+  const box = shiftEl('holidayList');
+  if (!box) return;
+  if (!list.length) {
+    box.innerHTML = '<div style="font-size:13px; color:#7a7067;">登録済みの休みはありません。</div>';
+    return;
+  }
+  box.innerHTML = '';
+  list.forEach(function(item) {
+    const row = document.createElement('div');
+    row.className = 'holiday-item';
+    const text = document.createElement('div');
+    text.innerHTML = '<b>' + escapeHtml(formatShiftDate(item.date)) + '</b>　' + escapeHtml(item.type) +
+      (item.note ? '<br><span style="color:#7a7067;">' + escapeHtml(item.note) + '</span>' : '');
+    row.appendChild(text);
+    if (item.canCancel) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'shift-remove';
+      b.innerText = '取り消し';
+      b.onclick = function() { cancelShiftHoliday(item.id, item.date, item.type); };
+      row.appendChild(b);
+    } else {
+      const t = document.createElement('span');
+      t.style.cssText = 'font-size:12px; color:#7a7067; white-space:nowrap;';
+      t.innerText = '確定済み';
+      row.appendChild(t);
+    }
+    box.appendChild(row);
+  });
+}
+
+function formatShiftDate(ymd) {
+  const p = String(ymd).split('-');
+  if (p.length !== 3) return ymd;
+  const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return Number(p[0]) + '/' + Number(p[1]) + '/' + Number(p[2]) + '（' + '日月火水木金土'.charAt(d.getDay()) + '）';
+}
+
+function submitShiftForm() {
+  const info = shiftInfo;
+  const note = shiftEl('shiftNote').value;
+  const form = { note: note };
+  const rows = [["対象", info.period.label]];
+  if (info.isPart) {
+    const slots = Array.prototype.slice.call(document.querySelectorAll('#slotList .shift-row')).map(function(r) {
+      const inputs = r.querySelectorAll('input');
+      return { dow: r.querySelector('select').value, start: inputs[0].value, end: inputs[1].value };
+    }).filter(function(s) { return s.dow; });
+    if (!slots.length) { alert("出勤できる曜日を1つ以上選んでください。"); return; }
+    for (let i = 0; i < slots.length; i++) {
+      if (!slots[i].start || !slots[i].end || slots[i].start >= slots[i].end) { alert(slots[i].dow + "曜日の時間を確認してください。"); return; }
+    }
+    form.slots = slots;
+    form.ngDates = collectShiftDates('ngList');
+    rows.push(["出勤曜日", slots.map(function(s) { return s.dow + " " + s.start + "〜" + s.end; }).join("、")]);
+    rows.push(["出られない日", form.ngDates.length ? form.ngDates.map(formatShiftDate).join("、") : "なし"]);
+  } else {
+    form.holidays = collectShiftDates('hopeList');
+    form.noHoliday = shiftEl('noHope').checked;
+    if (!form.holidays.length && !form.noHoliday) { alert("希望休を選ぶか、「希望休なし」にチェックを入れてください。"); return; }
+    if (form.holidays.length && form.noHoliday) { alert("希望休を選んだ場合は、「希望休なし」のチェックを外してください。"); return; }
+    rows.push(["希望休", form.noHoliday ? "なし" : form.holidays.map(formatShiftDate).join("、")]);
+  }
+  rows.push(["備考", note]);
+  confirmApplication(info.name, rows, function() {
+    const btn = shiftEl('shiftSubmitBtn');
+    btn.disabled = true;
+    btn.innerText = "送信中...";
+    api('submitShiftForm', [empId, form]).then(function(res) {
+      alert(res.message || res.error || "送信しました。");
+      btn.disabled = false;
+      btn.innerText = "シフトを提出する";
+      if (res.ok) loadShiftQuiet();
+    }).catch(function() {
+      alert("通信が切れました。少し待ってから、画面を開き直して提出済みになっているか確認してください。");
+      btn.disabled = false;
+      btn.innerText = "シフトを提出する";
+    });
+  });
+}
+// 提出したあと、「提出済み」の表示に変える（お知らせは消さない）
+function loadShiftQuiet() {
+  api('getShiftFormInfo', [empId]).then(function(info) { if (info && !info.error) { shiftInfo = info; renderShiftForm(); } });
+}
+
+function submitFutureHoliday() {
+  const d = shiftEl('futureDate').value;
+  const t = shiftEl('futureType').value;
+  const n = shiftEl('futureNote').value;
+  if (!d) { alert("日付を選んでください。"); return; }
+  confirmApplication(shiftInfo.name, [["日付", formatShiftDate(d)], ["種類", t], ["備考", n]], function() {
+    const btn = shiftEl('futureBtn');
+    btn.disabled = true;
+    btn.innerText = "送信中...";
+    api('submitFutureHoliday', [empId, d, t, n]).then(function(res) {
+      alert(res.message || res.error || "登録しました。");
+      btn.disabled = false;
+      btn.innerText = "先の休みを登録する";
+      if (res.holidays) shiftInfo.holidays = res.holidays;
+      if (res.ok) { shiftEl('futureDate').value = ''; shiftEl('futureNote').value = ''; }
+      renderHolidayList();
+    }).catch(function() {
+      alert("通信が切れました。少し待ってから、画面を開き直して登録されているか確認してください。");
+      btn.disabled = false;
+      btn.innerText = "先の休みを登録する";
+    });
+  });
+}
+
+function cancelShiftHoliday(id, date, type) {
+  openAppDialog("取り消しの確認", escapeHtml(formatShiftDate(date) + " の" + type + "を取り消しますか？"), "取り消す", function() {
+    api('cancelFutureHoliday', [empId, id]).then(function(res) {
+      alert(res.message || res.error || "");
+      if (res.holidays) shiftInfo.holidays = res.holidays;
+      renderHolidayList();
+    }).catch(function() {
+      alert("通信が切れました。もう一度お試しください。");
+    });
+  }, true);
+}
+
+start();
+</script>
+</body></html>
