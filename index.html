@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html>
+  <head>
+        <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>仮シフトの確認</title>
+    <style>
+      body { font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif; background: #eae6df; margin: 0; padding: 14px 10px 90px; color: #2c2a29; }
+      .wrap { max-width: 760px; margin: 0 auto; }
+      h1 { font-size: 19px; font-weight: bold; margin: 0 0 4px; letter-spacing: 0.06em; }
+      .sub { font-size: 12px; color: #5c564f; line-height: 1.6; margin-bottom: 12px; }
+      .card { background: #faf8f5; border: 1px solid #d6d0c4; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+      .alert { background: #fcebeb; border: 2px solid #e24b4a; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+      .alert h2 { margin: 0 0 6px; font-size: 17px; color: #a32d2d; }
+      .alert.ok { background: #eaf3de; border-color: #639922; }
+      .alert.ok h2 { color: #3b6d11; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip { font-size: 12px; background: #ffffff; border: 1px solid #f09595; color: #a32d2d; border-radius: 14px; padding: 4px 10px; cursor: pointer; }
+      .legend { display: flex; gap: 12px; font-size: 12px; margin: 0 0 6px 2px; }
+      .dr { color: #185fa5; } .dh { color: #0f6e56; } .da { color: #993556; }
+      .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+      .cal .h { font-size: 11px; text-align: center; color: #5c564f; padding: 2px 0; }
+      .day { position: relative; background: #ffffff; border: 1px solid #d6d0c4; border-radius: 5px; padding: 3px; min-height: 78px; font-size: 10.5px; line-height: 1.35; cursor: pointer; overflow: hidden; }
+      .day b { font-size: 11px; }
+      .day.bad { border: 2px solid #e24b4a; background: #fcebeb; }
+      .day.acked { border: 2px dashed #ba7517; background: #faeeda; }
+      .day.closed { background: #efefef; color: #878787; cursor: default; }
+      .day.blank { background: transparent; border: none; cursor: default; }
+      .day.edited { box-shadow: inset 0 0 0 2px #3b5249; }
+      .day .p { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .day .off { text-decoration: line-through; color: #9a948c; }
+      .day .fixed { opacity: 0.6; }
+      .day .warn { color: #a32d2d; font-weight: bold; display: block; }
+      .day .dot { position: absolute; top: 3px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #3b5249; }
+      .month { font-size: 14px; font-weight: bold; margin: 14px 2px 6px; }
+      .hope-row { display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px solid #e2ddd5; font-size: 13px; align-items: baseline; }
+      .hope-row .who { width: 70px; flex-shrink: 0; font-weight: bold; }
+      .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; margin: 1px 4px 1px 0; }
+      .tag.ok { background: #eaf3de; color: #3b6d11; }
+      .tag.over { background: #faeeda; color: #854f0b; }
+      .tag.ng { background: #fcebeb; color: #a32d2d; }
+      .tag.gray { background: #efefef; color: #5e5e5e; }
+      .tag.new { background: #3b5249; color: #ffffff; }
+      .sheet { display: none; position: fixed; inset: 0; background: rgba(30, 28, 26, 0.55); z-index: 50; align-items: flex-end; justify-content: center; }
+      .sheet.show { display: flex; }
+      .sheet-box { background: #faf8f5; width: 100%; max-width: 560px; max-height: 80vh; overflow-y: auto; border-radius: 14px 14px 0 0; padding: 16px 16px 90px; box-sizing: border-box; }
+      .sheet-box h3 { margin: 0 0 6px; font-size: 18px; }
+      .sec { font-size: 12px; color: #5c564f; margin: 14px 0 4px; font-weight: bold; }
+      .person { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #e2ddd5; font-size: 14px; }
+      .person small { display: block; font-size: 11px; color: #7a7067; }
+      .btns { display: flex; gap: 6px; flex-shrink: 0; }
+      button { font-family: inherit; font-size: 13px; border-radius: 6px; padding: 7px 11px; cursor: pointer; border: 1px solid #c2bba8; background: #ffffff; color: #3d3935; }
+      button.add { background: #3b5249; color: #ffffff; border: none; }
+      button.del { color: #a32d2d; border-color: #e2c4c4; }
+      button.wide { width: 100%; padding: 11px; margin-top: 14px; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .timeedit { display: flex; gap: 6px; align-items: center; padding: 6px 0 10px; }
+      .timeedit input { font-size: 14px; padding: 6px; border: 1px solid #c2bba8; border-radius: 6px; }
+      .msg { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #2c2a29; color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 20px; z-index: 90; display: none; }
+      .loading { text-align: center; padding: 40px 0; color: #5c564f; }
+      /* ▼ 画面下の「変更◯件・まとめて保存」 */
+      .bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; background: #2c2a29; color: #ffffff; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 8px rgba(0,0,0,0.2); }
+      .bar.show { display: block; }
+      .bar-in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+      .bar-count { flex: 1; font-size: 14px; cursor: pointer; }
+      .bar-count small { display: block; font-size: 11px; color: #cfc8bd; }
+      .bar button { border: none; }
+      .bar button.save { background: #e8c872; color: #2c2a29; font-weight: bold; padding: 10px 16px; font-size: 14px; }
+      .bar button.undo { background: transparent; color: #ffffff; border: 1px solid #8a8278; }
+      .bar-list { max-width: 760px; margin: 0 auto 8px; max-height: 40vh; overflow-y: auto; display: none; }
+      .bar-list.show { display: block; }
+      .bar-list .it { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #4a4642; }
+      .bar-list .it button { background: transparent; color: #ffffff; border: 1px solid #8a8278; padding: 4px 9px; font-size: 12px; }
+      .notice { display: none; position: fixed; inset: 0; background: rgba(30, 28, 26, 0.55); z-index: 95; align-items: center; justify-content: center; padding: 20px; }
+      .notice.show { display: flex; }
+      .notice-box { background: #faf8f5; border-radius: 12px; padding: 18px; max-width: 420px; width: 100%; font-size: 14px; line-height: 1.7; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>仮シフトの確認</h1>
+      <div class="sub" id="sub">読み込み中...</div>
+      <div id="main"><div class="loading">読み込み中...</div></div>
+    </div>
+    <div class="sheet" id="sheet" onclick="if (event.target === this) closeSheet()">
+      <div class="sheet-box" id="sheetBox"></div>
+    </div>
+    <div class="bar" id="bar">
+      <div class="bar-list" id="barList"></div>
+      <div class="bar-in">
+        <div class="bar-count" onclick="toggleList()"><span id="barCount"></span><small>タップで変更の一覧　／　まだ保存されていません</small></div>
+        <button class="undo" onclick="undoAll()">全部戻す</button>
+        <button class="save" id="saveBtn" onclick="saveAll()">まとめて保存</button>
+      </div>
+    </div>
+    <div class="notice" id="notice"><div class="notice-box" id="noticeBox"></div></div>
+    <div class="msg" id="msg"></div>
+
+    <script>
+      // シフトのデータは、あまね会タイムカード（Google Apps Script）から読み書きする
+      const API = "https://script.google.com/macros/s/AKfycbzOkCkCEdyDvvqyDrvEAXCyNl9m9Nm0pjEvXPGvWOVGI7WVhEQ7iOAw9NhxEaukrqvuTw/exec";
+      const KEY = (new URLSearchParams(location.search).get('key') || '').replace(/[^a-zA-Z0-9]/g, '');
+      // Googleのログイン情報を送らずに呼ぶ（スマホでGoogleアカウントが複数あっても開けるように）
+      function api(fn, args) {
+        return fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ fn: fn, args: args || [] }) })
+          .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      }
+      const ROLES = ["doctor", "hygienist", "assistant"];
+      const ROLE_LABEL = { doctor: "ドクター", hygienist: "衛生士", assistant: "助手" };
+      const ROLE_CLASS = { doctor: "dr", hygienist: "dh", assistant: "da" };
+      const OFF_VALUES = ["", "休診", "希望休", "有給", "出られない日"];
+      const DOW = "日月火水木金土";
+      let BASE = null;      // サーバーから来たデータ（保存されている状態）
+      let WORK = null;      // 画面で直している途中の仮シフト
+      let PENDING = {};     // まだ保存していないマスの変更
+      let ACKS = {};        // まだ保存していない「不足のまま確定」
+      let DAYS = [];        // 計算した日ごとの状態
+      let openYmd = null;
+      let saving = false;
+
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function jsq(s) { return "'" + String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'"; }
+      function toast(t) {
+        const m = document.getElementById('msg');
+        m.innerText = t;
+        m.style.display = 'block';
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(function() { m.style.display = 'none'; }, 2200);
+      }
+      function notice(html) {
+        document.getElementById('noticeBox').innerHTML = html + '<button class="wide add" onclick="document.getElementById(\'notice\').classList.remove(\'show\')">OK</button>';
+        document.getElementById('notice').classList.add('show');
+      }
+      function isWork(v) { return OFF_VALUES.indexOf(String(v || '').trim()) === -1; }
+      function toMin(t) { const p = String(t).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+      function normTime(text) {
+        const m = String(text || '').normalize('NFKC').match(/(\d{1,2}):(\d{2})\s*[-‐‑–—−~〜ー]\s*(\d{1,2}):(\d{2})/);
+        return m ? Number(m[1]) + ':' + m[2] + '-' + Number(m[3]) + ':' + m[4] : '';
+      }
+      function halves(v) {
+        const t = normTime(v);
+        if (!t) return { am: false, pm: false };
+        const p = t.split('-');
+        return { am: toMin(p[0]) < 13 * 60, pm: toMin(p[1]) > 14 * 60 };
+      }
+      function mdOf(ymd) { return Number(ymd.slice(5, 7)) + '/' + Number(ymd.slice(8, 10)); }
+      function short(name) { return String(name).split(/[\s　]+/)[0]; }
+      function inPeriod(role, ymd) { const p = BASE.periods[role]; return ymd >= p.start && ymd <= p.end; }
+      function rowOf(role, name) { return WORK[role].filter(function(r) { return r.name === name; })[0]; }
+      function baseValue(role, name, ymd) {
+        const r = BASE.grids[role].filter(function(x) { return x.name === name; })[0];
+        return r ? (r.cells[ymd] || '') : '';
+      }
+      function isAcked(ymd) { return (ymd in ACKS) ? ACKS[ymd] : !!BASE.acked[ymd]; }
+      function pendingCount() { return Object.keys(PENDING).length + Object.keys(ACKS).length; }
+
+      // ▼ 読み込み
+      function load() {
+        if (!KEY) { document.getElementById('main').innerHTML = '<div class="card">メールのリンクから開いてください。</div>'; document.getElementById('sub').innerText = ''; return; }
+        api('getReviewData', [KEY]).then(function(res) {
+          if (res && res.error) { document.getElementById('main').innerHTML = '<div class="card">' + esc(res.error) + '</div>'; document.getElementById('sub').innerText = ''; return; }
+          setBase(res);
+          render();
+        }).catch(function() {
+          document.getElementById('main').innerHTML = '<div class="card">読み込みに失敗しました。電波のいいところで、ページを開き直してください。</div>';
+        });
+      }
+      function setBase(res) {
+        BASE = res;
+        WORK = JSON.parse(JSON.stringify(res.grids));
+        PENDING = {};
+        ACKS = {};
+      }
+
+      // ▼ 日ごとの状態を計算（やばい日・ユニット）
+      function compute() {
+        const rules = BASE.rules || {};
+        DAYS = BASE.dates.map(function(d) {
+          const day = { ymd: d.ymd, md: d.md, dow: d.dow, closed: d.closed, people: {}, counts: {}, need: {}, problems: [], inDraft: {}, acked: isAcked(d.ymd), edited: false };
+          ROLES.forEach(function(role) {
+            const inDraft = inPeriod(role, d.ymd);
+            day.inDraft[role] = inDraft;
+            let list = [];
+            if (inDraft) {
+              WORK[role].forEach(function(r) {
+                const val = r.cells[d.ymd] || '';
+                const edited = !!PENDING[role + '|' + r.name + '|' + d.ymd];
+                if (edited) day.edited = true;
+                if (isWork(val)) list.push({ name: r.name, short: r.short, time: val, manual: r.manual, edited: edited });
+                else if (val === '希望休' || val === '有給') list.push({ name: r.name, short: r.short, off: val, manual: r.manual });
+              });
+            } else {
+              list = ((BASE.fixed[role] || {})[d.ymd] || []).map(function(x) { return { name: x.name, short: x.short, time: x.time, fixed: true }; });
+            }
+            day.people[role] = list;
+            day.counts[role] = list.filter(function(x) { return x.time; }).length;
+          });
+          if (!day.closed) {
+            const drN = day.counts.doctor;
+            if (day.inDraft.doctor && drN === 0) day.problems.push('ドクターがいません');
+            if (drN > 0) {
+              const times = {};
+              ROLES.forEach(function(role) { times[role] = day.people[role].filter(function(x) { return x.time; }).map(function(x) { return x.time; }); });
+              const cov = coverage(times, rules, day.inDraft);
+              day.cover = cov.list;
+              day.units = { max: BASE.units, peak: cov.peak };
+              cov.list.forEach(function(p) { day.problems.push(p.text); });
+            }
+          }
+          return day;
+        });
+      }
+      // ▼ 30分ごとの人数チェック（診療時間：毎日 9:30〜20:00、お昼休み 13:00〜14:30 は数えない）
+      function minToTime(m) { return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); }
+      function spanOf(v) { const t = normTime(v); if (!t) return null; const p = t.split('-'); return [toMin(p[0]), toMin(p[1])]; }
+      function coverage(times, rules, check) {
+        const spans = {};
+        ROLES.forEach(function(role) { spans[role] = (times[role] || []).map(spanOf).filter(function(x) { return x; }); });
+        const on = function(role, s) { return spans[role].filter(function(x) { return x[0] <= s && x[1] >= s + 30; }).length; };
+        const items = [];
+        let peak = 0;
+        (BASE.clinicHours || [['9:30', '13:00'], ['14:30', '20:00']]).forEach(function(h) {
+          for (let s = toMin(h[0]); s + 30 <= toMin(h[1]); s += 30) {
+            const dr = on('doctor', s);
+            if (check.doctor && dr === 0) items.push({ key: 'doctor|いません', role: 'doctor', s: s });
+            if (dr > 0) {
+              const rule = rules[dr];
+              ['hygienist', 'assistant'].forEach(function(role) {
+                if (!check[role]) return;
+                if (!rule) { items.push({ key: 'rule|' + dr, rule: dr, s: s }); return; }
+                const n = on(role, s), r = rule[role];
+                if (n < r.min) items.push({ key: role + '|あと' + (r.min - n) + '人', role: role, s: s, short: true });
+                else if (n > r.max) items.push({ key: role + '|' + (n - r.max) + '人多い', role: role, s: s });
+              });
+            }
+            const u = dr + on('hygienist', s);
+            if (u > peak) peak = u;
+            if ((check.doctor || check.hygienist) && u > BASE.units) items.push({ key: 'unit|' + u + '/' + BASE.units + '台', role: 'unit', s: s });
+          }
+        });
+        const out = [], last = {}, ruleDone = {};
+        items.forEach(function(it) {
+          if (it.rule !== undefined) {
+            if (!ruleDone[it.rule]) { ruleDone[it.rule] = true; out.push({ role: '', text: 'ドクター' + it.rule + '人のルールがありません' }); }
+            return;
+          }
+          const o = last[it.key];
+          if (o && o.e === it.s) { o.e = it.s + 30; return; }
+          const n = { key: it.key, role: it.role, s: it.s, e: it.s + 30, short: !!it.short };
+          last[it.key] = n;
+          out.push(n);
+        });
+        return { peak: peak, list: out.map(function(o) {
+          if (o.text) return o;
+          const label = o.role === 'unit' ? 'ユニット' : ROLE_LABEL[o.role];
+          return { role: o.role, s: o.s, e: o.e, short: o.short, text: label + ' ' + minToTime(o.s) + '〜' + minToTime(o.e) + ' ' + o.key.split('|')[1] };
+        }) };
+      }
+      function findDay(ymd) { return DAYS.filter(function(d) { return d.ymd === ymd; })[0]; }
+
+      // ▼ 画面を描く
+      function render() {
+        compute();
+        const P = BASE.periods;
+        const done = BASE.status !== '仮';
+        document.getElementById('sub').innerHTML =
+          'ドクター・衛生士：' + esc(P.doctor.label) + '<br>助手：' + esc(P.assistant.label) +
+          '<br>作成：' + esc(BASE.createdAt) + '　／　' + esc(BASE.me) + 'さんとして表示中' + (BASE.isTest ? '　<b>［テスト］</b>' : '') + (done ? '　<b>（' + esc(BASE.status) + '）</b>' : '');
+        const bad = DAYS.filter(function(d) { return d.problems.length && !d.acked; });
+        const acked = DAYS.filter(function(d) { return d.problems.length && d.acked; });
+        let h = '';
+        if (bad.length) {
+          h += '<div class="alert"><h2>⚠ やばい日が' + bad.length + '日あります</h2><div class="chips">';
+          bad.forEach(function(b) {
+            h += '<span class="chip" onclick="openDay(\'' + b.ymd + '\')">' + esc(b.md) + '　' + esc(b.problems.join('・')) + '</span>';
+          });
+          h += '</div></div>';
+        } else {
+          h += '<div class="alert ok"><h2>やばい日はありません</h2></div>';
+        }
+        h += renderConfirm(bad.length);
+        if (acked.length) {
+          h += '<div class="card" style="font-size:13px;">不足のまま確定にした日：' + esc(acked.map(function(d) { return d.md; }).join('・')) + '</div>';
+        }
+        h += '<div class="legend"><span class="dr">● ドクター</span><span class="dh">● 衛生士</span><span class="da">● 助手</span></div>';
+        h += renderCalendar();
+        h += '<div class="card" style="margin-top:14px;"><div style="font-weight:bold;margin-bottom:4px;">みんなの希望休</div>' + renderHopes() + '</div>';
+        document.getElementById('main').innerHTML = h;
+        if (openYmd) renderSheet(openYmd);
+        renderBar();
+      }
+
+      function renderCalendar() {
+        let h = '', curMonth = '', html = '';
+        const flush = function() { if (html) h += html + '</div>'; html = ''; };
+        DAYS.forEach(function(day) {
+          const month = day.ymd.slice(0, 7);
+          if (month !== curMonth) {
+            flush();
+            curMonth = month;
+            h += '<div class="month">' + Number(month.slice(5, 7)) + '月</div>';
+            html = '<div class="cal">' + DOW.split('').map(function(c) { return '<div class="h">' + c + '</div>'; }).join('');
+            for (let i = 0; i < day.dow; i++) html += '<div class="day blank"></div>';
+          }
+          html += renderDay(day);
+        });
+        flush();
+        return h;
+      }
+
+      function renderDay(day) {
+        if (day.closed) return '<div class="day closed"><b>' + esc(day.md) + '</b><br>休診</div>';
+        const bad = day.problems.length > 0;
+        const cls = 'day' + (bad ? (day.acked ? ' acked' : ' bad') : '') + (day.edited || (day.ymd in ACKS) ? ' edited' : '');
+        let h = '<div class="' + cls + '" onclick="openDay(\'' + day.ymd + '\')">' + (day.edited || (day.ymd in ACKS) ? '<span class="dot"></span>' : '') +
+          '<b>' + esc(day.md) + (bad && !day.acked ? ' ⚠' : '') + '</b>';
+        ROLES.forEach(function(role) {
+          const ppl = day.people[role] || [];
+          const on = ppl.filter(function(x) { return x.time; });
+          const off = ppl.filter(function(x) { return x.off; });
+          if (!on.length && !off.length) return;
+          h += '<span class="p ' + ROLE_CLASS[role] + (on.length && on[0].fixed ? ' fixed' : '') + '">' +
+            on.map(function(x) { return esc(x.short); }).join(' ') +
+            (off.length ? ' <span class="off">' + off.map(function(x) { return esc(x.short); }).join(' ') + '</span>' : '') + '</span>';
+        });
+        if (bad) h += '<span class="warn">' + esc(day.problems[0]) + '</span>';
+        return h + '</div>';
+      }
+
+      function renderHopes() {
+        let h = '';
+        ROLES.forEach(function(role) {
+          Object.keys(BASE.staff).forEach(function(name) {
+            const s = BASE.staff[name];
+            if (s.role !== role || s.manual) return;
+            const row = rowOf(role, name);
+            h += '<div class="hope-row"><span class="who ' + ROLE_CLASS[role] + '">' + esc(short(name)) + '</span><span>';
+            if (!s.submitted) h += '<span class="tag ng">未提出</span>';
+            if (!s.requests.length) h += '<span class="tag gray">' + (s.submitted ? '希望休なし' : '休みの登録なし') + '</span>';
+            s.requests.forEach(function(it) {
+              const val = row ? (row.cells[it.date] || '') : '';
+              let result = 'ok';
+              if (isWork(val)) result = (it.type === '希望休' && !s.isPart) ? 'over' : 'working';
+              const label = result === 'ok' ? 'OK' : (result === 'over' ? '3日目以降のため出勤' : '出勤になっています');
+              h += '<span class="tag ' + (result === 'ok' ? 'ok' : 'over') + '">' + esc(it.type === '希望休' ? label : it.type + '・' + label) + '</span>' + esc(it.jp) + '　';
+            });
+            h += '</span></div>';
+          });
+        });
+        return h;
+      }
+
+      // ▼ 最終確認（2人ともOKでカレンダーに入る）
+      function renderConfirm(badCount) {
+        const st = BASE.status;
+        let h = '<div class="card" style="border:2px solid #3b5249;">';
+        if (st === '確定') return h + '<b>✅ 確定済み</b>　Googleカレンダーに入れました' + (BASE.published ? '（' + BASE.published + '件）' : '') + '</div>';
+        if (st === '反映中') return h + '<b>カレンダーに入れている途中です</b>（' + BASE.published + '件まで）<button class="wide add" onclick="approve()">続きを入れる</button></div>';
+        h += '<div style="font-weight:bold;margin-bottom:6px;">最終確認（2人ともOKでカレンダーに入ります）</div>';
+        (BASE.reviewers || []).forEach(function(r) {
+          const a = (BASE.approvals || {})[r.id];
+          h += '<div style="font-size:13px;padding:2px 0;">' + esc(r.name) + '：' + (a ? '<span class="tag ok">OK済み ' + esc(a.at) + '</span>' : '<span class="tag gray">まだ</span>') + '</div>';
+        });
+        const note = function(t, red) { return '<div style="font-size:12px;margin-top:6px;color:' + (red ? '#a32d2d' : '#5c564f') + ';">' + t + '</div>'; };
+        if ((BASE.approvals || {})[BASE.myId]) h += note('あなたはOK済みです。このあと変更して保存すると、2人のOKは取り消されます。');
+        else if (!BASE.confirmOpen) h += note('OKは10日の12時から押せます（それまでは直すだけ）。');
+        else if (pendingCount()) h += note('保存していない変更があります。先に「まとめて保存」をしてください。', true);
+        else if (badCount) h += note('やばい日を直すか「不足のまま確定」にすると、OKを押せます。', true);
+        else h += '<button class="wide add" onclick="approve()">このシフトでOK</button>';
+        return h + '</div>';
+      }
+      function approve() {
+        if (saving) return;
+        const others = (BASE.reviewers || []).filter(function(r) { return r.id !== BASE.myId && !(BASE.approvals || {})[r.id]; }).length;
+        const text = BASE.status === '反映中' ? 'カレンダーに続きを入れます。'
+          : (others ? 'もう1人がOKを押すと、カレンダーに入ります。' : 'あなたが押すと2人ともOKになり、すぐにGoogleカレンダーに入ります（数分かかることがあります）。');
+        document.getElementById('noticeBox').innerHTML = '<b>' + (BASE.status === '反映中' ? '続きを入れますか？' : 'このシフトでOKにしますか？') + '</b><br>' + text +
+          '<button class="wide add" onclick="doApprove()">' + (BASE.status === '反映中' ? '続きを入れる' : 'OKする') + '</button>' +
+          '<button class="wide" onclick="document.getElementById(\'notice\').classList.remove(\'show\')">やめる</button>';
+        document.getElementById('notice').classList.add('show');
+      }
+      function doApprove() {
+        saving = true;
+        document.getElementById('noticeBox').innerHTML = '<b>処理しています...</b><br>カレンダーに入れるときは数分かかります。画面を閉じないでください。';
+        document.getElementById('notice').classList.add('show');
+        api('approveDraftShift', [KEY]).then(function(res) {
+          saving = false;
+          if (res && res.error) { notice(esc(res.error)); return; }
+          setBase(res);
+          render();
+          if (res.message) notice(esc(res.message)); else document.getElementById('notice').classList.remove('show');
+        }).catch(function() {
+          saving = false;
+          notice('通信が切れました。カレンダーに入れている途中の可能性があります。少し待ってから画面を開き直して、状態を確認してください（二重には入りません）。');
+        });
+      }
+
+      // ▼ 日付をタップしたときの画面
+      function openDay(ymd) {
+        openYmd = ymd;
+        document.getElementById('sheet').classList.add('show');
+        renderSheet(ymd);
+      }
+      function closeSheet() {
+        openYmd = null;
+        document.getElementById('sheet').classList.remove('show');
+      }
+
+      function renderSheet(ymd) {
+        const day = findDay(ymd);
+        if (!day) return;
+        const done = BASE.status !== '仮';
+        let h = '<h3>' + esc(day.md) + '（' + DOW.charAt(day.dow) + '）</h3>';
+        if (day.problems.length) h += '<div style="color:#a32d2d;font-weight:bold;font-size:14px;">⚠ ' + esc(day.problems.join('・')) + '</div>';
+        else h += '<div style="color:#3b6d11;font-weight:bold;font-size:14px;">この日はOK</div>';
+        if (day.units) h += '<div style="font-size:12px;color:#5c564f;margin-top:4px;">ユニット　いちばん多い時間で ' + day.units.peak + '/' + day.units.max + '台　（診療 9:30〜20:00・お昼休みは除く）</div>';
+        ROLES.forEach(function(role) {
+          const ppl = day.people[role] || [];
+          h += '<div class="sec ' + ROLE_CLASS[role] + '">' + ROLE_LABEL[role] + '　' + day.counts[role] + '人</div>';
+          if (!day.inDraft[role]) h += '<div style="font-size:12px;color:#7a7067;">この日はカレンダーで確定済みのため、ここでは変更できません。</div>';
+          if (!ppl.length) h += '<div style="font-size:13px;color:#7a7067;padding:4px 0;">なし</div>';
+          ppl.forEach(function(x, i) {
+            const id = role + '_' + i;
+            h += '<div class="person"><span>' + esc(x.name) + (x.edited ? ' <span class="tag new">未保存</span>' : '') +
+              '<small>' + esc(x.time || x.off) + (x.manual ? '・手動（カレンダーで変更）' : '') + '</small></span>';
+            if (!done && day.inDraft[role] && !x.manual && x.time) {
+              h += '<span class="btns"><button onclick="showTimeEdit(\'' + id + '\')">時間</button><button class="del" onclick="setCell(\'' + role + '\', ' + esc(jsq(x.name)) + ', \'' + ymd + '\', \'\')">外す</button></span>';
+            }
+            h += '</div>';
+            if (x.time && !x.fixed) {
+              const t = String(x.time).split('-');
+              h += '<div class="timeedit" id="te_' + id + '" style="display:none;"><input type="time" value="' + pad(t[0]) + '"> 〜 <input type="time" value="' + pad(t[1]) + '"><button class="add" onclick="saveTime(\'' + id + '\', \'' + role + '\', ' + esc(jsq(x.name)) + ', \'' + ymd + '\')">変更</button></div>';
+            }
+          });
+        });
+        if (!done) {
+          h += '<div class="sec">入れられそうな人</div>' + renderCandidates(ymd);
+          if (day.problems.length || (ymd in ACKS)) {
+            h += '<button class="wide" onclick="toggleAck(\'' + ymd + '\')">' + (day.acked ? '「不足のまま確定」を取り消す' : 'この日は不足のまま確定する') + '</button>';
+          }
+        }
+        h += '<button class="wide" onclick="closeSheet()">閉じる</button>';
+        document.getElementById('sheetBox').innerHTML = h;
+      }
+
+      function pad(t) {
+        const p = String(t || '').trim().split(':');
+        return p.length === 2 ? ('0' + p[0]).slice(-2) + ':' + p[1] : '';
+      }
+
+      // ▼ その日に入れられそうな人（画面の中で計算するので待ち時間なし）
+      function candidatesFor(ymd) {
+        const day = findDay(ymd);
+        const dowChar = DOW.charAt(day.dow);
+        const ym = ymd.slice(0, 7);
+        const list = [];
+        ROLES.forEach(function(role) {
+          if (!inPeriod(role, ymd)) return;
+          WORK[role].forEach(function(r) {
+            const val = r.cells[ymd] || '';
+            if (isWork(val) || val === '休診' || r.manual) return;
+            const s = BASE.staff[r.name];
+            if (!s) return;
+            let time = s.time, hint = '';
+            if (s.isPart) {
+              if (s.slots && s.slots[dowChar]) { time = s.slots[dowChar]; hint = 'この曜日は出勤希望あり'; }
+              else if (s.slots) hint = 'この曜日は希望なし';
+              else hint = '未提出';
+            } else {
+              hint = 'この日は休み';
+            }
+            if (val === '希望休' || val === '有給' || val === '出られない日') hint = val + 'の日';
+            const monthDays = Object.keys(r.cells).filter(function(k) { return k.slice(0, 7) === ym && isWork(r.cells[k]); }).length;
+            let rank = 3;
+            if (hint === 'この曜日は出勤希望あり') rank = 0;
+            else if (hint === 'この日は休み') rank = 1;
+            else if (hint === 'この曜日は希望なし' || hint === '未提出') rank = 2;
+            // 足りない時間に入れる人を一番上に
+            const sp = spanOf(time);
+            const fill = (day.cover || []).filter(function(p) { return p.short && p.role === role && sp && sp[0] < p.e && sp[1] > p.s; })[0];
+            if (fill) { rank = -1; hint = '足りない時間（' + minToTime(fill.s) + '〜' + minToTime(fill.e) + '）に入れる・' + hint; }
+            list.push({ role: role, name: r.name, time: time, hint: hint, kindLabel: s.isPart ? 'パート' : '社員', monthDays: monthDays, rank: rank });
+          });
+        });
+        list.sort(function(a, b) { return a.rank !== b.rank ? a.rank - b.rank : a.monthDays - b.monthDays; });
+        return list;
+      }
+      function renderCandidates(ymd) {
+        const list = candidatesFor(ymd);
+        if (!list.length) return '<div style="font-size:13px;color:#7a7067;">候補はいません。</div>';
+        let h = '';
+        list.forEach(function(c) {
+          h += '<div class="person"><span><span class="' + ROLE_CLASS[c.role] + '">' + ROLE_LABEL[c.role] + '</span>　' + esc(c.name) +
+            '<small>' + esc(c.kindLabel) + '・' + esc(c.hint) + '・今月' + c.monthDays + '日　' + esc(c.time) + '</small></span>' +
+            '<span class="btns"><button class="add" onclick="setCell(\'' + c.role + '\', ' + esc(jsq(c.name)) + ', \'' + ymd + '\', ' + esc(jsq(c.time)) + ')">＋追加</button></span></div>';
+        });
+        return h;
+      }
+
+      function showTimeEdit(id) {
+        const el = document.getElementById('te_' + id);
+        if (el) el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+      }
+      function saveTime(id, role, name, ymd) {
+        const inputs = document.querySelectorAll('#te_' + id + ' input');
+        const s = inputs[0].value, e = inputs[1].value;
+        if (!s || !e || s >= e) { toast('時間を確認してください。'); return; }
+        setCell(role, name, ymd, s.replace(/^0/, '') + '-' + e.replace(/^0/, ''));
+      }
+
+      // ▼ マスを変える（画面の中だけ。保存は「まとめて保存」で）
+      function setCell(role, name, ymd, value) {
+        if (saving) return;
+        const row = rowOf(role, name);
+        if (!row) return;
+        const v = value ? normTime(value) : '';
+        if (value && !v) { toast('時間の形が正しくありません。'); return; }
+        const before = baseValue(role, name, ymd);
+        // 外した人が希望休・有給だった場合は元の値に戻す
+        const after = v || (OFF_VALUES.indexOf(before) !== -1 ? before : '');
+        row.cells[ymd] = after;
+        const k = role + '|' + name + '|' + ymd;
+        if (after === before) delete PENDING[k];
+        else PENDING[k] = { role: role, name: name, ymd: ymd, before: before, value: after };
+        render();
+        toast(v ? short(name) + 'さんを入れました（未保存）' : short(name) + 'さんを外しました（未保存）');
+      }
+      function toggleAck(ymd) {
+        if (saving) return;
+        const next = !isAcked(ymd);
+        if (next === !!BASE.acked[ymd]) delete ACKS[ymd];
+        else ACKS[ymd] = next;
+        render();
+      }
+
+      // ▼ 画面下のバー
+      function renderBar() {
+        const n = pendingCount();
+        document.getElementById('bar').classList.toggle('show', n > 0);
+        document.getElementById('barCount').textContent = '変更 ' + n + '件';
+        if (!n) document.getElementById('barList').classList.remove('show');
+        let h = '';
+        Object.keys(PENDING).sort(function(a, b) { return PENDING[a].ymd < PENDING[b].ymd ? -1 : 1; }).forEach(function(k) {
+          const c = PENDING[k];
+          const what = !isWork(c.value) ? '外す' : (!isWork(c.before) ? '追加 ' + c.value : '時間 ' + c.before + '→' + c.value);
+          h += '<div class="it"><span>' + esc(mdOf(c.ymd)) + '　' + ROLE_LABEL[c.role] + '　' + esc(short(c.name)) + '　' + esc(what) + '</span><button onclick="undoOne(' + esc(jsq(k)) + ')">戻す</button></div>';
+        });
+        Object.keys(ACKS).forEach(function(ymd) {
+          h += '<div class="it"><span>' + esc(mdOf(ymd)) + '　' + (ACKS[ymd] ? '不足のまま確定' : '「不足のまま確定」を取り消し') + '</span><button onclick="undoAck(\'' + ymd + '\')">戻す</button></div>';
+        });
+        document.getElementById('barList').innerHTML = h;
+      }
+      function toggleList() { document.getElementById('barList').classList.toggle('show'); }
+      function undoOne(k) {
+        const c = PENDING[k];
+        if (!c) return;
+        rowOf(c.role, c.name).cells[c.ymd] = c.before;
+        delete PENDING[k];
+        render();
+      }
+      function undoAck(ymd) { delete ACKS[ymd]; render(); }
+      function undoAll() {
+        if (saving) return;
+        WORK = JSON.parse(JSON.stringify(BASE.grids));
+        PENDING = {};
+        ACKS = {};
+        render();
+        toast('変更を全部戻しました');
+      }
+
+      // ▼ まとめて保存
+      function saveAll() {
+        if (saving || !pendingCount()) return;
+        saving = true;
+        const btn = document.getElementById('saveBtn');
+        btn.disabled = true;
+        btn.textContent = '保存中...';
+        const changes = Object.keys(PENDING).map(function(k) { return PENDING[k]; });
+        const acks = Object.keys(ACKS).map(function(ymd) { return { ymd: ymd, on: ACKS[ymd] }; });
+        const finish = function() { saving = false; btn.disabled = false; btn.textContent = 'まとめて保存'; };
+        api('saveReviewChanges', [KEY, changes, acks]).then(function(res) {
+          finish();
+          if (res && res.error) { notice(esc(res.error)); return; }
+          setBase(res);
+          render();
+          if (res.conflicts && res.conflicts.length) {
+            notice('<b>保存できなかった変更があります</b><br>' + res.conflicts.map(esc).join('<br>') +
+              '<br><br>ほかは保存しました。画面は最新の状態になっています。もう一度確認してください。');
+          } else if (res.approvalsReset) {
+            notice('保存しました（' + res.saved + '件）。<br>シフトが変わったので、2人のOKを取り消しました。もう一度OKを押してください。');
+          } else {
+            toast('保存しました（' + res.saved + '件）');
+          }
+        }).catch(function() {
+          finish();
+          notice('通信に失敗しました。変更はまだ画面に残っています。もう一度「まとめて保存」を押してください。');
+        });
+      }
+
+      // 保存していない変更があるときは、閉じる前に知らせる
+      window.addEventListener('beforeunload', function(e) {
+        if (pendingCount() > 0) { e.preventDefault(); e.returnValue = ''; }
+      });
+
+      load();
+    </script>
+  </body>
+</html>
