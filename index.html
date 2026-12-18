@@ -42,6 +42,7 @@
       .tag.ng { background: #fcebeb; color: #a32d2d; }
       .tag.gray { background: #efefef; color: #5e5e5e; }
       .tag.new { background: #3b5249; color: #ffffff; }
+      .mini-btn { font-size: 11px; padding: 2px 8px; border: 1px solid #3b5249; background: #fff; color: #3b5249; border-radius: 10px; cursor: pointer; }
       .sheet { display: none; position: fixed; inset: 0; background: rgba(30, 28, 26, 0.55); z-index: 50; align-items: flex-end; justify-content: center; }
       .sheet.show { display: flex; }
       .sheet-box { background: #faf8f5; width: 100%; max-width: 560px; max-height: 80vh; overflow-y: auto; border-radius: 14px 14px 0 0; padding: 16px 16px 90px; box-sizing: border-box; }
@@ -153,6 +154,7 @@
       function mdOf(ymd) { return Number(ymd.slice(5, 7)) + '/' + Number(ymd.slice(8, 10)); }
       function short(name) { return String(name).split(/[\s　]+/)[0]; }
       function inPeriod(role, ymd) { const p = BASE.periods[role]; return ymd >= p.start && ymd <= p.end; }
+      function q(v) { return esc(JSON.stringify(String(v))); }
       function rowOf(role, name) { return WORK[role].filter(function(r) { return r.name === name; })[0]; }
       function baseValue(role, name, ymd) {
         const r = BASE.grids[role].filter(function(x) { return x.name === name; })[0];
@@ -345,13 +347,19 @@
             const row = rowOf(role, name);
             h += '<div class="hope-row"><span class="who ' + ROLE_CLASS[role] + '">' + esc(short(name)) + '</span><span>';
             if (!s.submitted) h += '<span class="tag ng">未提出</span>';
+            if (s.late) h += '<span class="tag new">遅れて提出</span>';
             if (!s.requests.length) h += '<span class="tag gray">' + (s.submitted ? '希望休なし' : '休みの登録なし') + '</span>';
             s.requests.forEach(function(it) {
               const val = row ? (row.cells[it.date] || '') : '';
               let result = 'ok';
               if (isWork(val)) result = (it.type === '希望休' && !s.isPart) ? 'over' : 'working';
               const label = result === 'ok' ? 'OK' : (result === 'over' ? '3日目以降のため出勤' : '出勤になっています');
-              h += '<span class="tag ' + (result === 'ok' ? 'ok' : 'over') + '">' + esc(it.type === '希望休' ? label : it.type + '・' + label) + '</span>' + esc(it.jp) + '　';
+              if (it.late) h += '<span class="tag new">遅れ</span>';
+              h += '<span class="tag ' + (result === 'ok' ? 'ok' : 'over') + '">' + esc(it.type === '希望休' ? label : it.type + '・' + label) + '</span>' + esc(it.jp);
+              if (result !== 'ok' && row && BASE.status === '仮') {
+                h += ' <button type="button" class="mini-btn" onclick="setOff(' + q(role) + ',' + q(name) + ',' + q(it.date) + ',' + q(it.type) + ')">休みにする</button>';
+              }
+              h += '　';
             });
             h += '</span></div>';
           });
@@ -560,6 +568,20 @@
         else PENDING[k] = { role: role, name: name, ymd: ymd, before: before, value: after };
         render();
         toast(v ? short(name) + 'さんを入れました（未保存）' : short(name) + 'さんを外しました（未保存）');
+      }
+      // ▼ 希望休・有給・出られない日の日を「休み」にする（画面の中だけ。保存は「まとめて保存」で）
+      function setOff(role, name, ymd, type) {
+        if (saving) return;
+        const row = rowOf(role, name);
+        if (!row) return;
+        const after = (type === '有給' || type === '出られない日') ? type : '希望休';
+        const before = baseValue(role, name, ymd);
+        row.cells[ymd] = after;
+        const k = role + '|' + name + '|' + ymd;
+        if (after === before) delete PENDING[k];
+        else PENDING[k] = { role: role, name: name, ymd: ymd, before: before, value: after };
+        render();
+        toast(short(name) + 'さんを' + after + 'にしました（未保存）');
       }
       function toggleAck(ymd) {
         if (saving) return;
