@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>助手・受付の人事評価（あまね会）</title>
+<style>
+body { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "HGS明朝E", "MS PMincho", serif; background-color: #eae6df; margin: 0; padding: 16px 12px 40px; color: #2c2a29; letter-spacing: 0.04em; }
+.box { background-color: #faf8f5; margin: 0 auto; padding: 24px; border-radius: 6px; border: 1px solid #c2bba8; max-width: 430px; box-sizing: border-box; text-align: left; }
+h3 { color: #2c2a29; font-weight: normal; letter-spacing: 0.08em; margin-top: 0; margin-bottom: 18px; border-bottom: 1px solid #8c8275; padding-bottom: 8px; }
+.input-group { margin-bottom: 18px; text-align: left; }
+.input-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #5c564f; }
+input, select, textarea { font-family: inherit; width: 100%; padding: 12px; border-radius: 4px; border: 1px solid #c2bba8; font-size: 15px; box-sizing: border-box; background: #ffffff; color: #2c2a29; }
+.submit-btn { font-family: inherit; background: #3d3935; color: #faf8f5; border: none; padding: 13px; border-radius: 4px; font-size: 15px; font-weight: bold; letter-spacing: 0.08em; cursor: pointer; width: 100%; margin-top: 10px; }
+.submit-btn:disabled { opacity: 0.6; }
+.shift-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.shift-row input, .shift-row select { padding: 9px 8px; font-size: 14px; }
+.shift-add { font-family: inherit; width: 100%; background: #ffffff; color: #3d3935; border: 1px dashed #c2bba8; border-radius: 4px; padding: 9px; font-size: 13px; cursor: pointer; }
+.shift-remove { font-family: inherit; flex-shrink: 0; background: #ffffff; color: #6e2c2c; border: 1px solid #d6c4c4; border-radius: 4px; padding: 8px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.shift-note { background: #f2efe9; border: 1px solid #e2ddd5; border-radius: 4px; padding: 10px 12px; font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+.shift-sub { font-weight: normal; font-size: 15px; letter-spacing: 0.06em; margin: 26px 0 12px; border-bottom: 1px solid #d6d0c4; padding-bottom: 6px; }
+.holiday-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #e2ddd5; font-size: 13px; line-height: 1.5; }
+.dialog-overlay { display: none; position: fixed; z-index: 300; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(30, 28, 26, 0.6); padding: 16px; box-sizing: border-box; align-items: center; justify-content: center; }
+.dialog-overlay.show { display: flex; }
+.dialog-box { background: #faf8f5; border: 1px solid #c2bba8; border-radius: 6px; max-width: 380px; width: 100%; padding: 24px 22px 18px; box-shadow: 0 8px 24px rgba(44, 42, 41, 0.18); text-align: left; box-sizing: border-box; }
+.dialog-title { font-size: 15px; letter-spacing: 0.08em; border-bottom: 1px solid #8c8275; padding-bottom: 8px; margin-bottom: 14px; color: #2c2a29; }
+.dialog-message { font-size: 15px; line-height: 1.7; white-space: pre-wrap; color: #2c2a29; word-break: break-word; }
+.dialog-name { display: block; font-size: 20px; font-weight: bold; color: #6e2c2c; margin: 2px 0 6px; letter-spacing: 0.06em; }
+.dialog-detail { background: #ffffff; border: 1px solid #e2ddd5; border-radius: 4px; padding: 10px 12px; margin: 10px 0; font-size: 14px; line-height: 1.8; white-space: normal; }
+.dialog-buttons { display: flex; gap: 10px; margin-top: 18px; }
+.dialog-buttons button { font-family: inherit; flex: 1; padding: 12px 0; border-radius: 4px; font-size: 15px; font-weight: bold; letter-spacing: 0.08em; cursor: pointer; }
+.dialog-cancel { background: #ffffff; color: #3d3935; border: 1px solid #c2bba8; }
+.dialog-ok { background: #3d3935; color: #faf8f5; border: none; }
+
+.lead { font-size: 13px; line-height: 1.7; color: #5c564f; margin: -6px 0 16px; }
+.who { font-size: 18px; font-weight: bold; letter-spacing: 0.06em; margin-bottom: 4px; }
+.req { color: #6e2c2c; font-size: 11px; margin-left: 4px; }
+.help { font-size: 12px; color: #8c8275; margin: -2px 0 6px; line-height: 1.5; }
+textarea { min-height: 92px; line-height: 1.6; resize: vertical; }
+.pt-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #e2ddd5; font-size: 13px; line-height: 1.5; }
+.pt-row select { width: 96px; flex-shrink: 0; padding: 7px 6px; font-size: 14px; }
+.pt-row.on { background: #f2efe9; }
+.radio-line { display: flex; gap: 10px; }
+.radio-line label { flex: 1; display: flex; align-items: center; gap: 6px; border: 1px solid #c2bba8; border-radius: 4px; padding: 10px; font-size: 14px; background: #fff; font-weight: normal; color: #2c2a29; }
+.radio-line input { width: auto; }
+.done { text-align: center; padding: 20px 0; line-height: 1.9; }
+.err { color: #6e2c2c; font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
+
+.list-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; font-family: inherit; text-align: left; background: #fff; border: 1px solid #c2bba8; border-radius: 4px; padding: 13px 12px; margin-bottom: 8px; font-size: 15px; color: #2c2a29; cursor: pointer; }
+.list-item .st { font-size: 12px; white-space: nowrap; padding: 3px 8px; border-radius: 10px; }
+.st.todo { background: #f3e3e3; color: #6e2c2c; }
+.st.ok { background: #e4ebe0; color: #3f5a36; }
+.left { text-align: center; font-size: 15px; margin: 4px 0 16px; padding: 10px; border-radius: 4px; background: #f2efe9; border: 1px solid #e2ddd5; }
+.left b { font-size: 20px; color: #6e2c2c; margin: 0 2px; }
+.sc-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #e2ddd5; font-size: 14px; }
+.sc-btns { display: flex; gap: 4px; flex-shrink: 0; }
+.sc-btns button { font-family: inherit; width: 38px; height: 38px; border-radius: 4px; border: 1px solid #c2bba8; background: #fff; font-size: 15px; color: #2c2a29; cursor: pointer; padding: 0; }
+.sc-btns button.on { background: #3d3935; color: #faf8f5; border-color: #3d3935; }
+.back { font-family: inherit; background: none; border: none; color: #5c564f; font-size: 13px; padding: 0; margin-bottom: 12px; cursor: pointer; text-decoration: underline; }
+</style></head>
+<body>
+<div class="box">
+  <h3>助手・受付の人事評価</h3>
+  <div id="body"><p>読み込み中...</p></div>
+</div>
+<div id="appDialog" class="dialog-overlay">
+  <div class="dialog-box">
+    <div class="dialog-title" id="appDialogTitle"></div>
+    <div class="dialog-message" id="appDialogMessage"></div>
+    <div class="dialog-buttons">
+      <button class="dialog-cancel" id="appDialogCancel">もどる</button>
+      <button class="dialog-ok" id="appDialogOk">保存する</button>
+    </div>
+  </div>
+</div>
+<script>
+// 亀戸サブカルテとのやりとり。保存先はサブカルテの「助手評価（Dr・DH入力）」と同じ。ログイン情報は送らない
+const API_URL = "https://script.google.com/macros/s/AKfycbyFv9_gQY2GQg0htbOPKs-rGsgD1ik6WdDJPrfGvtZpw4pfBXert5R5S8HR_1Mrg9mb/exec";
+const OFFICE = "wada1003.office@gmail.com";
+function api(fn, args) {
+  return fetch(API_URL, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ fn: fn, args: args }) }).then(function(r) { return r.json(); });
+}
+const q = new URLSearchParams(location.search);
+const KEY = { n: q.get("n") || "", m: q.get("m") || "", t: q.get("t") || "" };
+let info = null, cur = null, sc = [];
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function el(id) { return document.getElementById(id); }
+function label() { return KEY.m.slice(0, 4) + "年" + Number(KEY.m.slice(5)) + "月"; }
+function foot() { return '<p class="help" style="margin-top:16px">わからないことがあれば、事務局（' + OFFICE + '）までご連絡ください。</p>'; }
+function showList(note) {
+  cur = null; window.scrollTo(0, 0);
+  const left = info.targets.filter(function(t) { return !t.scores; }).length;
+  let h = '<div class="who">' + esc(info.name) + ' さん</div><div class="lead">' + esc(label()) + 'の助手・受付さんの評価です。<br>名前を押して、10項目を1〜5点でつけてください。</div>';
+  if (note) h += '<div class="shift-note">' + esc(note) + '</div>';
+  h += left ? '<div class="left">あと<b>' + left + '</b>人</div>' : '<div class="left">全員分そろいました。おつかれさまでした。</div>';
+  info.targets.forEach(function(t, i) {
+    h += '<button class="list-item" onclick="openOne(' + i + ')"><span>' + esc(t.name) + ' さん<span class="help" style="margin-left:6px">' + esc(t.role) + '</span></span>' +
+      (t.scores ? '<span class="st ok">入力済み</span>' : '<span class="st todo">まだ</span>') + '</button>';
+  });
+  if (!info.targets.length) h += '<p>評価する人が登録されていません。</p>';
+  h += '<p class="help" style="margin-top:10px">ほかの人がつけた点数は見えません。入力済みの人も、押せば直せます。</p>' + foot();
+  el("body").innerHTML = h;
+}
+function openOne(i) {
+  cur = info.targets[i]; sc = cur.scores ? cur.scores.slice() : info.items.map(function() { return 0; }); window.scrollTo(0, 0);
+  let h = '<button class="back" onclick="showList()">← 一覧にもどる</button><div class="who">' + esc(cur.name) + ' さん</div><div class="lead">' + esc(label()) + 'の評価（1＝低い 〜 5＝高い）</div>';
+  info.items.forEach(function(name, k) {
+    h += '<div class="sc-row"><span>' + esc(name) + '</span><div class="sc-btns">' + [1, 2, 3, 4, 5].map(function(n) {
+      return '<button id="b' + k + '_' + n + '" class="' + (sc[k] === n ? 'on' : '') + '" onclick="pick(' + k + ',' + n + ')">' + n + '</button>'; }).join("") + '</div></div>';
+  });
+  h += '<div class="input-group" style="margin-top:16px"><label>アドバイス</label><div class="help">本人へのアドバイスがあれば書いてください（任意）。</div><textarea id="cm" maxlength="1200">' + esc(cur.comment || "") + '</textarea></div>';
+  h += '<button class="submit-btn" id="sendBtn" onclick="confirmSave()">保存する</button><div class="err" id="err"></div>' + foot();
+  el("body").innerHTML = h;
+}
+function pick(k, n) { sc[k] = n; for (let j = 1; j <= 5; j++) el("b" + k + "_" + j).className = j === n ? "on" : ""; }
+function confirmSave() {
+  el("err").textContent = "";
+  const miss = info.items.filter(function(x, k) { return !sc[k]; });
+  if (miss.length) { el("err").textContent = "まだ選んでいない項目があります：" + miss.join("、"); return; }
+  const total = sc.reduce(function(a, b) { return a + b; }, 0);
+  el("appDialogTitle").innerText = "保存の確認";
+  el("appDialogMessage").innerHTML = '<span class="dialog-name">' + esc(cur.name) + ' さん</span>' + esc(label()) + 'の評価を保存します。<div class="dialog-detail">合計：' + total + '点（50点満点）</div>';
+  el("appDialog").classList.add("show");
+  el("appDialogCancel").onclick = function() { el("appDialog").classList.remove("show"); };
+  el("appDialogOk").onclick = function() { el("appDialog").classList.remove("show"); save(); };
+}
+function save() {
+  const b = el("sendBtn"); b.disabled = true; b.textContent = "保存中...";
+  const name = cur.name;
+  api("hyokaSave", { n: KEY.n, m: KEY.m, t: KEY.t, staff: cur.id, rev: cur.rev, scores: sc.slice(), comment: el("cm").value }).then(function(res) {
+    if (!res.ok) throw new Error(res.error || "保存できませんでした。");
+    info = res.data; showList(name + " さんの評価を保存しました。");
+  }).catch(function(e) { b.disabled = false; b.textContent = "保存する"; el("err").textContent = String(e.message || e) + "\nもう一度押してもだめなときは、事務局にご連絡ください。"; });
+}
+if (!KEY.n || !KEY.m || !KEY.t) { el("body").innerHTML = '<p class="err">メールのリンクから開いてください。</p>'; }
+else api("hyokaInit", KEY).then(function(r) { if (!r.ok) { el("body").innerHTML = '<p class="err">' + esc(r.error) + '</p>' + foot(); return; } info = r.data; showList(); })
+  .catch(function() { el("body").innerHTML = '<p class="err">読み込めませんでした。時間をおいて、もう一度開いてください。</p>' + foot(); });
+</script>
+</body></html>
