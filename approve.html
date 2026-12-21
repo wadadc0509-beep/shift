@@ -78,12 +78,13 @@ function api(fn, args) {
 }
 const q = new URLSearchParams(location.search);
 const KEY = { k: q.get("k") || "", t: q.get("t") || "" };
+const DEMO = q.get("demo") === "1"; // 見本：本当には送らない
 let info = null;
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function el(id) { return document.getElementById(id); }
 function render(note) {
   window.scrollTo(0, 0);
-  let h = '<div class="who">' + esc(info.label) + '</div>';
+  let h = (DEMO ? '<div class="shift-note">これは見本の画面です。ボタンを押しても、スタッフには送られません。</div>' : '') + '<div class="who">' + esc(info.label) + '</div>';
   if (note) h += '<div class="shift-note">' + esc(note) + '</div>';
   h += info.wait ? '<div class="big">送信待ち <b>' + info.wait + '</b>人</div>' : '<div class="big">送信待ちはありません。</div>';
   if (info.wait) {
@@ -113,6 +114,8 @@ function ask(kind) {
   el("appDialogOk").onclick = function() { el("appDialog").classList.remove("show"); run(kind); };
 }
 function run(kind) {
+  if (DEMO) { info.rows.forEach(function(r) { r.state = kind === "send" ? "送信済み（見本）" : "確認待ち"; }); const n = info.wait; if (kind === "send") info.wait = 0;
+    render(kind === "send" ? "（見本）" + n + "人に送りました。本番では、ここでスタッフ全員にメールが届きます。" : "（見本）作り直しました。本番では、新しいPDFの確認メールがもう一度届きます。"); return; }
   ["sendBtn", "remakeBtn"].forEach(function(id) { if (el(id)) el(id).disabled = true; });
   const b = el(kind === "send" ? "sendBtn" : "remakeBtn"); b.textContent = kind === "send" ? "送信中...（1分ほどかかります）" : "作り直し中...（1〜2分かかります）";
   api(kind === "send" ? "apprSend" : "apprRemake", KEY).then(function(res) {
@@ -125,7 +128,7 @@ function run(kind) {
   });
 }
 if (!KEY.k || !KEY.t) { el("body").innerHTML = '<p class="err">確認メールのリンクから開いてください。</p>'; }
-else api("apprInit", KEY).then(function(r) { if (!r.ok) { el("body").innerHTML = '<p class="err">' + esc(r.error) + '</p>'; return; } info = r; render(); })
+else api("apprInit", KEY).then(function(r) { if (!r.ok) { el("body").innerHTML = '<p class="err">' + esc(r.error) + '</p>'; return; } info = r; if (DEMO) { info.rows.forEach(function(x) { x.state = "確認待ち"; }); info.wait = info.rows.length; } render(); })
   .catch(function() { el("body").innerHTML = '<p class="err">読み込めませんでした。時間をおいて、もう一度開いてください。</p>'; });
 </script>
 </body></html>
