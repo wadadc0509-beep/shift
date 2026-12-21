@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>評価・売上PDFの確認と送信（あまね会）</title>
+<style>
+body { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "HGS明朝E", "MS PMincho", serif; background-color: #eae6df; margin: 0; padding: 16px 12px 40px; color: #2c2a29; letter-spacing: 0.04em; }
+.box { background-color: #faf8f5; margin: 0 auto; padding: 24px; border-radius: 6px; border: 1px solid #c2bba8; max-width: 430px; box-sizing: border-box; text-align: left; }
+h3 { color: #2c2a29; font-weight: normal; letter-spacing: 0.08em; margin-top: 0; margin-bottom: 18px; border-bottom: 1px solid #8c8275; padding-bottom: 8px; }
+.input-group { margin-bottom: 18px; text-align: left; }
+.input-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #5c564f; }
+input, select, textarea { font-family: inherit; width: 100%; padding: 12px; border-radius: 4px; border: 1px solid #c2bba8; font-size: 15px; box-sizing: border-box; background: #ffffff; color: #2c2a29; }
+.submit-btn { font-family: inherit; background: #3d3935; color: #faf8f5; border: none; padding: 13px; border-radius: 4px; font-size: 15px; font-weight: bold; letter-spacing: 0.08em; cursor: pointer; width: 100%; margin-top: 10px; }
+.submit-btn:disabled { opacity: 0.6; }
+.shift-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.shift-row input, .shift-row select { padding: 9px 8px; font-size: 14px; }
+.shift-add { font-family: inherit; width: 100%; background: #ffffff; color: #3d3935; border: 1px dashed #c2bba8; border-radius: 4px; padding: 9px; font-size: 13px; cursor: pointer; }
+.shift-remove { font-family: inherit; flex-shrink: 0; background: #ffffff; color: #6e2c2c; border: 1px solid #d6c4c4; border-radius: 4px; padding: 8px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.shift-note { background: #f2efe9; border: 1px solid #e2ddd5; border-radius: 4px; padding: 10px 12px; font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+.shift-sub { font-weight: normal; font-size: 15px; letter-spacing: 0.06em; margin: 26px 0 12px; border-bottom: 1px solid #d6d0c4; padding-bottom: 6px; }
+.holiday-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #e2ddd5; font-size: 13px; line-height: 1.5; }
+.dialog-overlay { display: none; position: fixed; z-index: 300; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(30, 28, 26, 0.6); padding: 16px; box-sizing: border-box; align-items: center; justify-content: center; }
+.dialog-overlay.show { display: flex; }
+.dialog-box { background: #faf8f5; border: 1px solid #c2bba8; border-radius: 6px; max-width: 380px; width: 100%; padding: 24px 22px 18px; box-shadow: 0 8px 24px rgba(44, 42, 41, 0.18); text-align: left; box-sizing: border-box; }
+.dialog-title { font-size: 15px; letter-spacing: 0.08em; border-bottom: 1px solid #8c8275; padding-bottom: 8px; margin-bottom: 14px; color: #2c2a29; }
+.dialog-message { font-size: 15px; line-height: 1.7; white-space: pre-wrap; color: #2c2a29; word-break: break-word; }
+.dialog-name { display: block; font-size: 20px; font-weight: bold; color: #6e2c2c; margin: 2px 0 6px; letter-spacing: 0.06em; }
+.dialog-detail { background: #ffffff; border: 1px solid #e2ddd5; border-radius: 4px; padding: 10px 12px; margin: 10px 0; font-size: 14px; line-height: 1.8; white-space: normal; }
+.dialog-buttons { display: flex; gap: 10px; margin-top: 18px; }
+.dialog-buttons button { font-family: inherit; flex: 1; padding: 12px 0; border-radius: 4px; font-size: 15px; font-weight: bold; letter-spacing: 0.08em; cursor: pointer; }
+.dialog-cancel { background: #ffffff; color: #3d3935; border: 1px solid #c2bba8; }
+.dialog-ok { background: #3d3935; color: #faf8f5; border: none; }
+
+.lead { font-size: 13px; line-height: 1.7; color: #5c564f; margin: -6px 0 16px; }
+.who { font-size: 18px; font-weight: bold; letter-spacing: 0.06em; margin-bottom: 4px; }
+.req { color: #6e2c2c; font-size: 11px; margin-left: 4px; }
+.help { font-size: 12px; color: #8c8275; margin: -2px 0 6px; line-height: 1.5; }
+textarea { min-height: 92px; line-height: 1.6; resize: vertical; }
+.pt-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #e2ddd5; font-size: 13px; line-height: 1.5; }
+.pt-row select { width: 96px; flex-shrink: 0; padding: 7px 6px; font-size: 14px; }
+.pt-row.on { background: #f2efe9; }
+.radio-line { display: flex; gap: 10px; }
+.radio-line label { flex: 1; display: flex; align-items: center; gap: 6px; border: 1px solid #c2bba8; border-radius: 4px; padding: 10px; font-size: 14px; background: #fff; font-weight: normal; color: #2c2a29; }
+.radio-line input { width: auto; }
+.done { text-align: center; padding: 20px 0; line-height: 1.9; }
+.err { color: #6e2c2c; font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
+
+.item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #e2ddd5; font-size: 14px; }
+.item a { color: #3d3935; font-size: 12px; white-space: nowrap; border: 1px solid #c2bba8; border-radius: 4px; padding: 6px 8px; text-decoration: none; background: #fff; }
+.st { font-size: 11px; padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
+.st.wait { background: #f3e3e3; color: #6e2c2c; }
+.st.ok { background: #e4ebe0; color: #3f5a36; }
+.sub-btn { font-family: inherit; background: #fff; color: #3d3935; border: 1px solid #c2bba8; padding: 12px; border-radius: 4px; font-size: 14px; width: 100%; margin-top: 10px; cursor: pointer; }
+.big { text-align: center; font-size: 15px; margin: 4px 0 14px; padding: 10px; border-radius: 4px; background: #f2efe9; border: 1px solid #e2ddd5; }
+.big b { font-size: 20px; color: #6e2c2c; margin: 0 2px; }
+</style></head>
+<body>
+<div class="box">
+  <h3>評価・売上PDFの確認と送信</h3>
+  <div id="body"><p>読み込み中...</p></div>
+</div>
+<div id="appDialog" class="dialog-overlay">
+  <div class="dialog-box">
+    <div class="dialog-title" id="appDialogTitle"></div>
+    <div class="dialog-message" id="appDialogMessage"></div>
+    <div class="dialog-buttons">
+      <button class="dialog-cancel" id="appDialogCancel">もどる</button>
+      <button class="dialog-ok" id="appDialogOk">送信する</button>
+    </div>
+  </div>
+</div>
+<script>
+// 賞与・評価システム（Google）とのやりとり。ログイン情報を送らずに呼ぶので、スマホのどのアカウントでも開ける
+const API_URL = "https://script.google.com/macros/s/AKfycbxwUp2_ZojrbX8jAwC1Vwwoh4TR6UHa7dDCB2z-2NRX9BqJ-MjoO-KQ3hObJaTEBLWc/exec";
+function api(fn, args) {
+  return fetch(API_URL, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ fn: fn, args: args }) }).then(function(r) { return r.json(); });
+}
+const q = new URLSearchParams(location.search);
+const KEY = { k: q.get("k") || "", t: q.get("t") || "" };
+let info = null;
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function el(id) { return document.getElementById(id); }
+function render(note) {
+  window.scrollTo(0, 0);
+  let h = '<div class="who">' + esc(info.label) + '</div>';
+  if (note) h += '<div class="shift-note">' + esc(note) + '</div>';
+  h += info.wait ? '<div class="big">送信待ち <b>' + info.wait + '</b>人</div>' : '<div class="big">送信待ちはありません。</div>';
+  if (info.wait) {
+    h += '<div class="lead" style="margin:0 0 8px">確認メールに付いているPDFを見て、問題なければ「全員に送信する」を押してください。下の一覧からも1人ずつ開けます。</div>';
+    h += '<button class="submit-btn" id="sendBtn" onclick="ask(\'send\')">全員に送信する</button>';
+    h += '<button class="sub-btn" id="remakeBtn" onclick="ask(\'remake\')">PDFを作り直す</button>';
+    h += '<div class="help" style="margin-top:6px">数字を直したいときは、先にスプレッドシートで直してから「PDFを作り直す」を押してください。新しいPDFの確認メールがもう一度届きます。</div>';
+  }
+  h += '<div class="err" id="err"></div><div class="shift-sub">一覧</div>';
+  info.rows.forEach(function(r) {
+    h += '<div class="item"><span>' + esc(r.name) + ' さん<br><span class="help">' + esc(r.pdf) + (r.mail ? '' : '（メールアドレスなし）') + '</span></span>' +
+      '<span style="display:flex;gap:6px;align-items:center">' + (r.state === "確認待ち" ? '<span class="st wait">送信待ち</span>' : '<span class="st ok">' + esc(r.state) + '</span>') +
+      (r.url ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">PDF</a>' : '') + '</span></div>';
+  });
+  if (!info.rows.length) h += '<p class="help">この対象のPDFはまだありません。</p>';
+  h += '<p class="help" style="margin-top:16px">スプレッドシート：<a href="' + esc(info.sheet) + '" target="_blank" rel="noopener">賞与・評価システムを開く</a>（法人のアカウントで開いてください）</p>';
+  el("body").innerHTML = h;
+}
+function ask(kind) {
+  el("appDialogTitle").innerText = kind === "send" ? "送信の確認" : "作り直しの確認";
+  el("appDialogMessage").innerHTML = kind === "send"
+    ? esc(info.label) + 'のPDFを、<b>' + info.wait + '人</b>のスタッフ本人にメールで送ります。<div class="dialog-detail">送ったあとは取り消せません。</div>'
+    : esc(info.label) + 'の送信待ちのPDFを取り消して、今のスプレッドシートの数字で作り直します。<div class="dialog-detail">作り直したPDFは、前田さんにもう一度確認メールで届きます。スタッフにはまだ送りません。</div>';
+  el("appDialogOk").innerText = kind === "send" ? "送信する" : "作り直す";
+  el("appDialog").classList.add("show");
+  el("appDialogCancel").onclick = function() { el("appDialog").classList.remove("show"); };
+  el("appDialogOk").onclick = function() { el("appDialog").classList.remove("show"); run(kind); };
+}
+function run(kind) {
+  ["sendBtn", "remakeBtn"].forEach(function(id) { if (el(id)) el(id).disabled = true; });
+  const b = el(kind === "send" ? "sendBtn" : "remakeBtn"); b.textContent = kind === "send" ? "送信中...（1分ほどかかります）" : "作り直し中...（1〜2分かかります）";
+  api(kind === "send" ? "apprSend" : "apprRemake", KEY).then(function(res) {
+    if (!res.ok) throw new Error(res.error || "うまくいきませんでした。");
+    info = res; render(kind === "send" ? res.sent + "人に送りました。" : "作り直しました。新しいPDFの確認メールを見て、もう一度このページから送信してください。");
+  }).catch(function(e) {
+    ["sendBtn", "remakeBtn"].forEach(function(id) { if (el(id)) el(id).disabled = false; });
+    el("sendBtn").textContent = "全員に送信する"; el("remakeBtn").textContent = "PDFを作り直す";
+    el("err").textContent = String(e.message || e) + "\n途中まで送れている場合があります。ページを開き直して、一覧の状態を確認してください。";
+  });
+}
+if (!KEY.k || !KEY.t) { el("body").innerHTML = '<p class="err">確認メールのリンクから開いてください。</p>'; }
+else api("apprInit", KEY).then(function(r) { if (!r.ok) { el("body").innerHTML = '<p class="err">' + esc(r.error) + '</p>'; return; } info = r; render(); })
+  .catch(function() { el("body").innerHTML = '<p class="err">読み込めませんでした。時間をおいて、もう一度開いてください。</p>'; });
+</script>
+</body></html>
